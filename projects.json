@@ -1,0 +1,84 @@
+{
+  "projects": [
+    {
+      "name": "sneaker-store && npm init -y",
+      "port": 3017,
+      "folder": "D:\\ai-cursor\\sneaker-store",
+      "builtAt": "9/4/2026, 5:58:48 am",
+      "testsPassed": true,
+      "seedDone": true
+    },
+    {
+      "name": "task-manager",
+      "port": 3018,
+      "folder": "D:\\ai-cursor\\task-manager",
+      "builtAt": "9/4/2026, 6:07:12 am",
+      "testsPassed": false,
+      "seedDone": false
+    },
+    {
+      "name": "grocery_store",
+      "port": 3019,
+      "folder": "D:\\ai-cursor\\grocery_store",
+      "builtAt": "10/4/2026, 7:58:12 am",
+      "testsPassed": true,
+      "seedDone": true
+    },
+    {
+      "name": "room-booking",
+      "port": 3021,
+      "folder": "D:\\ai-cursor\\room-booking",
+      "builtAt": "16/4/2026, 3:55:44 am",
+      "testsPassed": true,
+      "seedDone": false
+    },
+    {
+      "name": "pet-shop",
+      "port": 3022,
+      "folder": "D:\\ai-cursor\\pet-shop",
+      "builtAt": "16/4/2026, 4:09:10 am",
+      "testsPassed": true,
+      "seedDone": true
+    },
+    {
+      "name": "smartphone_shop",
+      "port": 3023,
+      "folder": "D:\\ai-cursor\\smartphone_shop",
+      "builtAt": "16/4/2026, 9:59:35 am",
+      "testsPassed": true,
+      "seedDone": true
+    },
+    {
+      "name": "two-wheeler-spares",
+      "port": 3026,
+      "folder": "D:\\ai-cursor\\two-wheeler-spares",
+      "builtAt": "20/4/2026, 1:16:37 pm",
+      "testsPassed": true,
+      "seedDone": true
+    },
+    {
+      "name": "furniture_store",
+      "port": 3028,
+      "folder": "D:\\ai-cursor\\furniture_store",
+      "builtAt": "27/4/2026, 9:51:57 am",
+      "testsPassed": true,
+      "seedDone": true
+    },
+    {
+      "name": "laptop_store",
+      "port": 3029,
+      "folder": "D:\\ai-cursor\\laptop_store",
+      "builtAt": "27/4/2026, 10:45:26 am",
+      "testsPassed": true,
+      "seedDone": true
+    },
+    {
+      "name": "blood_management_system",
+      "port": 3030,
+      "folder": "D:\\ai-cursor-updated\\blood_management_system",
+      "builtAt": "28/4/2026, 9:32:24 am",
+      "testsPassed": true,
+      "seedDone": true
+    }
+  ]
+}

@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Cursor Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg:       #0a0e1a;
+      --surface:  #111827;
+      --surface2: #1a2235;
+      --border:   #1e2d45;
+      --accent:   #3b82f6;
+      --accent2:  #8b5cf6;
+      --green:    #10b981;
+      --red:      #ef4444;
+      --orange:   #f59e0b;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --font-display: 'Syne', sans-serif;
+      --font-mono:    'JetBrains Mono', monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-display);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Grid noise background ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+   
+    .shell {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: 60px 1fr;
+      height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      grid-column: 1 / -1;
+      background: rgba(17,24,39,0.95);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 24px;
+      backdrop-filter: blur(12px);
+    }
+
+ .logo {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+
+
+  background-clip: text;
+  -webkit-background-clip: text;
+
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+    .logo span { -webkit-text-fill-color: var(--muted); font-weight: 400; font-size: 13px; }
+
+    .topbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .status-dot.building {
+      background: var(--accent);
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(1.4); }
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sidebar-section {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    /* ── Build input ── */
+    .build-form { display: flex; flex-direction: column; gap: 8px; }
+
+    .build-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: var(--font-display);
+      font-size: 13px;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+      min-height: 72px;
+    }
+
+    .build-input:focus { border-color: var(--accent); }
+    .build-input::placeholder { color: var(--muted); }
+
+    .btn-build {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-build:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-build:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: none;
+    }
+
+    .progress-wrap.active { display: block; }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+    }
+
+    .progress-track {
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 4px;
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    /* ── Project list ── */
+    .project-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .project-list::-webkit-scrollbar { width: 4px; }
+    .project-list::-webkit-scrollbar-track { background: transparent; }
+    .project-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .project-card {
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+      position: relative;
+    }
+
+    .project-card:hover { background: var(--surface2); border-color: var(--border); }
+    .project-card.active { background: var(--surface2); border-color: var(--accent); }
+
+    .project-card-name {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .project-card-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+    }
+
+    .badge-green { background: rgba(16,185,129,0.15); color: var(--green); }
+    .badge-red   { background: rgba(239,68,68,0.15);  color: var(--red); }
+    .badge-port  { background: rgba(59,130,246,0.12); color: var(--accent); }
+
+    /* ── Main content ── */
+    .main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      gap: 2px;
+      padding: 12px 20px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .tab {
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+      border-radius: 6px 6px 0 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ── Tab panes ── */
+    .pane { display: none; flex: 1; overflow: hidden; }
+    .pane.active { display: flex; flex-direction: column; }
+
+    /* ── Overview pane ── */
+    .overview {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-box::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+
+    .stat-box.blue::before  { background: var(--accent); }
+    .stat-box.green::before { background: var(--green); }
+    .stat-box.purple::before{ background: var(--accent2); }
+    .stat-box.orange::before{ background: var(--orange); }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; }
+
+    /* ── Projects table ── */
+    .projects-table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .table-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      padding: 10px 16px;
+      text-align: left;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface2); }
+
+    td {
+      padding: 12px 16px;
+      font-size: 13px;
+    }
+
+    .td-name {
+      font-weight: 600;
+      font-family: var(--font-mono);
+      color: var(--accent);
+    }
+
+    .td-path {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: var(--font-display);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-open {
+      background: rgba(59,130,246,0.15);
+      color: var(--accent);
+      border: 1px solid rgba(59,130,246,0.3);
+    }
+
+    .btn-open:hover { background: rgba(59,130,246,0.3); }
+
+    /* ── Terminal / Logs pane ── */
+    .terminal-pane {
+      flex: 1;
+      background: #060a12;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .terminal-toolbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .term-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+
+    .terminal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .terminal-body::-webkit-scrollbar { width: 4px; }
+    .terminal-body::-webkit-scrollbar-track { background: transparent; }
+    .terminal-body::-webkit-scrollbar-thumb { background: #1e2d45; border-radius: 4px; }
+
+    .log-line { display: flex; gap: 10px; }
+    .log-time { color: #334155; flex-shrink: 0; }
+    .log-text { word-break: break-all; }
+    .log-text.success { color: var(--green); }
+    .log-text.error   { color: var(--red); }
+    .log-text.info    { color: var(--accent); }
+    .log-text.warn    { color: var(--orange); }
+    .log-text.file    { color: #a78bfa; }
+    .log-text.step    { color: var(--muted); }
+
+    .cursor-blink {
+      display: inline-block;
+      width: 8px; height: 14px;
+      background: var(--accent);
+      animation: blink 1s step-end infinite;
+      vertical-align: text-bottom;
+    }
+
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* ── Detail pane ── */
+    .detail-pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .detail-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      font-family: var(--font-mono);
+      color: var(--accent);
+    }
+
+    .detail-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 20px;
+      font-family: var(--font-mono);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .detail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .detail-card-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .detail-card-value {
+      font-size: 14px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+    }
+
+    .detail-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action {
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: var(--font-display);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: #2563eb; transform: translateY(-1px); }
+
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Toast ── */
+    .toast-wrap {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 1000;
+    }
+
+    .toast {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn 0.3s ease;
+      max-width: 320px;
+    }
+
+    .toast.success { border-color: var(--green); }
+    .toast.error   { border-color: var(--red); }
+    .toast.info    { border-color: var(--accent); }
+
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to   { transform: translateX(0);    opacity: 1; }
+    }
+
+    /* ── Empty state ── */
+    .empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .empty i { font-size: 36px; opacity: 0.3; }
+    .empty p { font-size: 13px; }
+
+    /* ── Scrollbar global ── */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ── TOP BAR ── -->
+  <header class="topbar">
+    <div class="logo">AI Cursor <span>v4.0 Dashboard</span></div>
+    <div class="topbar-right">
+      <div class="status-pill" id="statusPill">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Idle</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+
+    <!-- Build form -->
+    <div class="sidebar-section">
+      <div class="sidebar-label">Build New Project</div>
+      <div class="build-form">
+        <textarea
+          class="build-input"
+          id="buildInput"
+          placeholder="Build a library management system..."
+        ></textarea>
+        <button class="btn-build" id="buildBtn" onclick="startBuild()">
+          <i class="fas fa-rocket"></i> Build
+        </button>
+      </div>
+    </div>
+
+    <!-- Progress bar (shown during build) -->
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-label">
+        <span id="progressProject">Building...</span>
+        <span id="progressSteps">0 / 80</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <!-- Project list -->
+    <div class="sidebar-section" style="padding-bottom:8px">
+      <div class="sidebar-label">Projects <span id="projectCount" style="color:var(--accent)"></span></div>
+    </div>
+    <div class="project-list" id="projectList"></div>
+
+  </aside>
+
+  <!-- ── MAIN CONTENT ── -->
+  <main class="main">
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" id="tab-overview"  onclick="switchTab('overview')">
+        <i class="fas fa-chart-bar"></i> Overview
+      </div>
+      <div class="tab" id="tab-terminal" onclick="switchTab('terminal')">
+        <i class="fas fa-terminal"></i> Live Logs
+      </div>
+      <div class="tab" id="tab-detail" onclick="switchTab('detail')" style="display:none">
+        <i class="fas fa-box"></i> Project Detail
+      </div>
+    </div>
+
+    <!-- Overview pane -->
+    <div class="pane active" id="pane-overview">
+      <div class="overview">
+        <div class="stats-row">
+          <div class="stat-box blue">
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">Total Projects</div>
+          </div>
+          <div class="stat-box green">
+            <div class="stat-value" id="statPassed">0</div>
+            <div class="stat-label">Tests Passed</div>
+          </div>
+          <div class="stat-box purple">
+            <div class="stat-value" id="statSeeded">0</div>
+            <div class="stat-label">Seeded</div>
+          </div>
+          <div class="stat-box orange">
+            <div class="stat-value" id="statFailed">0</div>
+            <div class="stat-label">Tests Failed</div>
+          </div>
+        </div>
+
+        <div class="projects-table-wrap">
+          <div class="table-header">
+            <span>All Projects</span>
+            <button class="btn-sm btn-open" onclick="loadData()">
+              <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Port</th>
+                <th>Built At</th>
+                <th>Seed</th>
+                <th>Tests</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="projectsTableBody"></tbody>
+          </table>
+          <div class="empty" id="emptyState" style="display:none">
+            <i class="fas fa-folder-open"></i>
+            <p>No projects built yet. Start with the form on the left!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Terminal / Logs pane -->
+    <div class="pane" id="pane-terminal">
+      <div class="terminal-pane">
+        <div class="terminal-toolbar">
+          <div class="term-dot" style="background:#ef4444"></div>
+          <div class="term-dot" style="background:#f59e0b"></div>
+          <div class="term-dot" style="background:#10b981"></div>
+          <span style="font-size:11px;color:var(--muted);margin-left:8px;font-family:var(--font-mono)">
+            AI Cursor — Live Output
+          </span>
+          <button class="btn-sm btn-secondary" style="margin-left:auto;font-size:10px" onclick="clearLogs()">
+            Clear
+          </button>
+        </div>
+        <div class="terminal-body" id="terminalBody">
+          <div class="log-line">
+            <span class="log-time">--:--:--</span>
+            <span class="log-text info">AI Cursor Dashboard connected. Waiting for build logs...</span>
+          </div>
+          <span class="cursor-blink"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail pane -->
+    <div class="pane" id="pane-detail">
+      <div class="detail-pane" id="detailBody"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════
+let projects    = [];
+let activeTab   = 'overview';
+let selectedProject = null;
+let eventSource = null;
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  loadData();
+  connectSSE();
+  setInterval(loadData, 10000); // refresh every 10s
+});
+
+// ════════════════════════════════════════════════
+//  DATA LOADING
+// ════════════════════════════════════════════════
+async function loadData() {
+  try {
+    const [projectsRes, statusRes] = await Promise.all([
+      fetch('/api/projects'),
+      fetch('/api/status'),
+    ]);
+    projects = await projectsRes.json();
+    const status = await statusRes.json();
+
+    renderSidebar();
+    renderOverview();
+    updateStatusPill(status);
+    updateProgress(status);
+  } catch(e) {
+    console.warn('Dashboard API not reachable yet:', e.message);
+  }
+}
+
+// ════════════════════════════════════════════════
+//  SERVER-SENT EVENTS  (live logs)
+// ════════════════════════════════════════════════
+function connectSSE() {
+  if (eventSource) eventSource.close();
+  eventSource = new EventSource('/api/logs/stream');
+
+  eventSource.onmessage = e => {
+    try {
+      const data = JSON.parse(e.data);
+
+      // Status update message
+      if (data.type === 'status') {
+        updateStatusPill(data);
+        updateProgress(data);
+        if (data.status === 'idle') {
+          loadData(); // refresh project list when build finishes
+        }
+        return;
+      }
+
+      // Log line
+      appendLog(data.time, data.text);
+    } catch { /* ignore parse errors */ }
+  };
+
+  eventSource.onerror = () => {
+    // Auto-reconnect after 3s
+    setTimeout(connectSSE, 3000);
+  };
+}
+
+// ════════════════════════════════════════════════
+//  RENDER SIDEBAR PROJECT LIST
+// ════════════════════════════════════════════════
+function renderSidebar() {
+  const list = document.getElementById('projectList');
+  document.getElementById('projectCount').textContent = `(${projects.length})`;
+
+  if (!projects.length) {
+    list.innerHTML = `<div class="empty"><i class="fas fa-inbox"></i><p>No projects yet</p></div>`;
+    return;
+  }
+
+  list.innerHTML = projects.slice().reverse().map(p => `
+    <div class="project-card ${selectedProject?.name === p.name ? 'active' : ''}"
+         onclick="selectProject('${p.name}')">
+      <div class="project-card-name">
+        <i class="fas fa-cube" style="color:var(--accent);font-size:10px"></i>
+        ${escHtml(p.name)}
+      </div>
+      <div class="project-card-meta">
+        <span class="badge badge-port">:${p.port}</span>
+        ${p.testsPassed
+          ? '<span class="badge badge-green">✓ tests</span>'
+          : '<span class="badge badge-red">✗ tests</span>'}
+        ${p.seedDone
+          ? '<span class="badge badge-green">✓ seed</span>'
+          : '<span class="badge badge-red">✗ seed</span>'}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════
+//  RENDER OVERVIEW
+// ════════════════════════════════════════════════
+function renderOverview() {
+  const total  = projects.length;
+  const passed = projects.filter(p => p.testsPassed).length;
+  const seeded = projects.filter(p => p.seedDone).length;
+  const failed = projects.filter(p => !p.testsPassed).length;
+
+  document.getElementById('statTotal').textContent  = total;
+  document.getElementById('statPassed').textContent = passed;
+  document.getElementById('statSeeded').textContent = seeded;
+  document.getElementById('statFailed').textContent = failed;
+
+  const tbody = document.getElementById('projectsTableBody');
+  const empty = document.getElementById('emptyState');
+
+  if (!projects.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'flex';
+    return;
+  }
+
+  empty.style.display = 'none';
+  tbody.innerHTML = projects.slice().reverse().map(p => `
+    <tr onclick="selectProject('${p.name}')">
+      <td class="td-name">${escHtml(p.name)}</td>
+      <td><span class="badge badge-port">:${p.port}</span></td>
+      <td style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">${escHtml(p.builtAt || '—')}</td>
+      <td>${p.seedDone
+        ? '<span class="badge badge-green"><i class="fas fa-check"></i> Done</span>'
+        : '<span class="badge badge-red"><i class="fas fa-times"></i> No</span>'}</td>
+      <td>${p.testsPassed
+        ? '<span class="badge badge-green"><i class="fas fa-check"></i> Pass</span>'
+        : '<span class="badge badge-red"><i class="fas fa-times"></i> Fail</span>'}</td>
+      <td>
+        <button class="btn-sm btn-open" onclick="openProject(event,'${p.port}')">
+          <i class="fas fa-external-link-alt"></i> Open
+        </button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════
+//  PROJECT DETAIL
+// ════════════════════════════════════════════════
+function selectProject(name) {
+  selectedProject = projects.find(p => p.name === name);
+  if (!selectedProject) return;
+
+  // Show detail tab
+  document.getElementById('tab-detail').style.display = 'flex';
+  switchTab('detail');
+
+  const d = selectedProject;
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-title">${escHtml(d.name)}</div>
+    <div class="detail-meta">Built at ${escHtml(d.builtAt || '—')}</div>
+
+    <div class="detail-grid">
+      <div class="detail-card">
+        <div class="detail-card-label">Port</div>
+        <div class="detail-card-value" style="color:var(--accent)">:${d.port}</div>
+      </div>
+      <div class="detail-card">
+        <div class="detail-card-label">URL</div>
+        <div class="detail-card-value" style="color:var(--accent);font-size:12px">
+          http://localhost:${d.port}
+        </div>
+      </div>
+      <div class="detail-card">
+        <div class="detail-card-label">Tests</div>
+        <div class="detail-card-value" style="color:${d.testsPassed ? 'var(--green)' : 'var(--red)'}">
+          ${d.testsPassed ? '✅ Passed' : '❌ Failed'}
+        </div>
+      </div>
+      <div class="detail-card">
+        <div class="detail-card-label">Seed Data</div>
+        <div class="detail-card-value" style="color:${d.seedDone ? 'var(--green)' : 'var(--red)'}">
+          ${d.seedDone ? '✅ Done' : '❌ Not Done'}
+        </div>
+      </div>
+      <div class="detail-card" style="grid-column:1/-1">
+        <div class="detail-card-label">Folder</div>
+        <div class="detail-card-value" style="font-size:11px;word-break:break-all">
+          ${escHtml(d.folder || '—')}
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px;font-size:13px;color:var(--muted);font-weight:600">Actions</div>
+    <div class="detail-actions">
+      <button class="btn-action btn-primary" onclick="openProject(event,'${d.port}')">
+        <i class="fas fa-external-link-alt"></i> Open in Browser
+      </button>
+      <button class="btn-action btn-secondary" onclick="copyRunCmd('${d.name}')">
+        <i class="fas fa-copy"></i> Copy Run Command
+      </button>
+    </div>
+
+    <div style="margin-top:24px;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:10px">
+      <div style="font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:10px">
+        How to restart this project
+      </div>
+      <pre style="font-family:var(--font-mono);font-size:12px;color:var(--text);line-height:1.8"
+      >cd ${escHtml(d.folder || d.name)}
+node server.js</pre>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px">
+        Then open Chrome → <span style="color:var(--accent)">http://localhost:${d.port}</span>
+      </div>
+    </div>
+  `;
+
+  renderSidebar(); // update active state
+}
+
+// ════════════════════════════════════════════════
+//  BUILD
+// ════════════════════════════════════════════════
+async function startBuild() {
+  const input = document.getElementById('buildInput');
+  const prompt = input.value.trim();
+  if (!prompt) { showToast('Enter a project idea first', 'error'); return; }
+
+  const btn = document.getElementById('buildBtn');
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/build', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ prompt })
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      showToast(data.error || 'Build failed to start', 'error');
+      btn.disabled = false;
+      return;
+    }
+
+    showToast('Build started! Watch the Live Logs tab.', 'success');
+    input.value = '';
+    switchTab('terminal');
+  } catch(e) {
+    showToast('Could not reach dashboard server', 'error');
+    btn.disabled = false;
+  }
+}
+
+// Allow Enter+Ctrl to submit
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.ctrlKey) startBuild();
+});
+
+// ════════════════════════════════════════════════
+//  OPEN PROJECT IN BROWSER
+// ════════════════════════════════════════════════
+function openProject(e, port) {
+  e.stopPropagation();
+  window.open(`http://localhost:${port}`, '_blank');
+}
+
+// ════════════════════════════════════════════════
+//  COPY RUN COMMAND
+// ════════════════════════════════════════════════
+function copyRunCmd(name) {
+  const p = projects.find(x => x.name === name);
+  if (!p) return;
+  const cmd = `cd "${p.folder || p.name}" && node server.js`;
+  navigator.clipboard.writeText(cmd).then(() => {
+    showToast('Run command copied!', 'success');
+  });
+}
+
+// ════════════════════════════════════════════════
+//  LOGS
+// ════════════════════════════════════════════════
+function appendLog(time, text) {
+  const body = document.getElementById('terminalBody');
+
+  // Remove cursor blink span if present
+  const blink = body.querySelector('.cursor-blink');
+  if (blink) blink.remove();
+
+  let cls = 'log-text';
+  if (text.includes('✅') || text.includes('PASS') || text.includes('MongoDB connected')) cls += ' success';
+  else if (text.includes('❌') || text.includes('Error') || text.includes('FAIL')) cls += ' error';
+  else if (text.includes('🧠') || text.includes('Step') || text.includes('GLM')) cls += ' step';
+  else if (text.includes('📄') || text.includes('Written') || text.includes('FILE')) cls += ' file';
+  else if (text.includes('⚠️') || text.includes('Nudging')) cls += ' warn';
+  else cls += ' info';
+
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="log-time">${time || '--:--:--'}</span><span class="${cls}">${escHtml(text)}</span>`;
+  body.appendChild(line);
+
+  // Re-add cursor
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor-blink';
+  body.appendChild(cursor);
+
+  body.scrollTop = body.scrollHeight;
+}
+
+function clearLogs() {
+  document.getElementById('terminalBody').innerHTML =
+    `<span class="cursor-blink"></span>`;
+}
+
+// ════════════════════════════════════════════════
+//  STATUS + PROGRESS
+// ════════════════════════════════════════════════
+function updateStatusPill(status) {
+  const dot  = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  const btn  = document.getElementById('buildBtn');
+
+  if (status.status === 'building') {
+    dot.className  = 'status-dot building';
+    text.textContent = `Building: ${status.project || '...'}`;
+    btn.disabled   = true;
+  } else {
+    dot.className  = 'status-dot';
+    text.textContent = 'Idle';
+    btn.disabled   = false;
+  }
+}
+
+function updateProgress(status) {
+  const wrap  = document.getElementById('progressWrap');
+  const fill  = document.getElementById('progressFill');
+  const proj  = document.getElementById('progressProject');
+  const steps = document.getElementById('progressSteps');
+
+  if (status.status === 'building' && status.step > 0) {
+    wrap.classList.add('active');
+    const pct = Math.round((status.step / status.max) * 100);
+    fill.style.width   = pct + '%';
+    proj.textContent   = status.project || 'Building...';
+    steps.textContent  = `${status.step} / ${status.max}`;
+  } else {
+    wrap.classList.remove('active');
+    fill.style.width = '0%';
+  }
+}
+
+// ════════════════════════════════════════════════
+//  TABS
+// ════════════════════════════════════════════════
+function switchTab(name) {
+  activeTab = name;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  document.getElementById(`tab-${name}`).classList.add('active');
+  document.getElementById(`pane-${name}`).classList.add('active');
+}
+
+// ════════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════════
+function showToast(msg, type = 'info') {
+  const wrap  = document.getElementById('toastWrap');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  const icon = type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle';
+  toast.innerHTML = `<i class="fas fa-${icon}" style="color:var(--${type === 'success' ? 'green' : type === 'error' ? 'red' : 'accent'})"></i>${escHtml(msg)}`;
+  wrap.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+// ════════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════════
+function escHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>

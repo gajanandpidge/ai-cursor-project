@@ -1,0 +1,18 @@
+{
+  "name": "ai-fullstack-cursor",
+  "version": "4.1.0",
+  "description": "Autonomous AI Full-Stack Engineer with interactive dashboard",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express":       "^4.18.2",
+    "ollama":        "^0.5.0",
+    "readline-sync": "^1.4.10"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
